@@ -27,15 +27,15 @@ body{color-scheme:dark;color:var(--paper);font:500 16px/1.8 "Shippori Mincho B1"
 <script src="index.js"></script>
 <script>
 {
-  const PARTS={"index.wasm": ["engine.0.bin"], "index.pck": ["d0.bin", "d1.bin", "d2.bin", "d3.bin", "d4.bin", "d5.bin", "d6.bin"]},TOTAL=49794647,$=i=>document.getElementById(i),real=window.fetch.bind(window);let got=0;
+  const V='?v=8ccf60e53b',PARTS={"index.wasm": ["engine.0.bin"], "index.pck": ["d0.bin", "d1.bin", "d2.bin", "d3.bin", "d4.bin", "d5.bin", "d6.bin"]},TOTAL=49794647,$=i=>document.getElementById(i),real=window.fetch.bind(window);let got=0;
   const show=()=>{const p=Math.min(100,Math.round(got/TOTAL*100));$('pc').textContent=p+'%';$('b').style.width=p+'%'};
   // 本体とデータは小分けの圧縮ファイル。順に読んで一本につなぐ
-  const join=list=>{let i=0,r=null;return new ReadableStream({async pull(c){for(;;){if(!r){if(i>=list.length){c.close();return}const q=await real(list[i++]);if(!q.ok)throw new Error('読み込みに失敗しました（'+q.status+'）');r=q.body.getReader()}const{done,value}=await r.read();if(done){r=null;continue}got+=value.length;show();c.enqueue(value);return}}})};
+  const join=list=>{let i=0,r=null;return new ReadableStream({async pull(c){for(;;){if(!r){if(i>=list.length){c.close();return}const q=await real(list[i++]+V);if(!q.ok)throw new Error('読み込みに失敗しました（'+q.status+'）');r=q.body.getReader()}const{done,value}=await r.read();if(done){r=null;continue}got+=value.length;show();c.enqueue(value);return}}})};
   // データは鍵で暗号化してある。鍵はURLの # より後ろにあり、サーバーには送られない
   addEventListener('hashchange',()=>location.reload()); // 鍵をあとから付けたときは読み直す
   const raw=(location.hash||'').slice(1);let KEY=null;
   const openKey=async()=>{const b=Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));if(b.length!==16)throw 0;KEY=await crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);const f=PARTS['index.pck'];cache=await piece(f[f.length-1])};
-  let cache=null;const piece=async n=>{const q=await real(n);if(!q.ok)throw new Error('読み込みに失敗しました（'+q.status+'）');const r=q.body.getReader(),c=[];let L=0;for(;;){const{done,value}=await r.read();if(done)break;c.push(value);L+=value.length;got+=value.length;show()}const a=new Uint8Array(L);let o=0;for(const v of c){a.set(v,o);o+=v.length}return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:a.subarray(0,12),additionalData:new TextEncoder().encode(n)},KEY,a.subarray(12)))};
+  let cache=null;const piece=async n=>{const q=await real(n+V);if(!q.ok)throw new Error('読み込みに失敗しました（'+q.status+'）');const r=q.body.getReader(),c=[];let L=0;for(;;){const{done,value}=await r.read();if(done)break;c.push(value);L+=value.length;got+=value.length;show()}const a=new Uint8Array(L);let o=0;for(const v of c){a.set(v,o);o+=v.length}return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:a.subarray(0,12),additionalData:new TextEncoder().encode(n)},KEY,a.subarray(12)))};
   const secret=list=>{let i=0;return new ReadableStream({async pull(c){if(i>=list.length){c.close();return}const last=i===list.length-1,v=last&&cache?cache:await piece(list[i]);if(last)cache=null;i++;c.enqueue(v)}},{highWaterMark:0})};
   window.fetch=(u,o)=>{const n=String(u&&u.url||u).split('?')[0].split('/').pop();if(!PARTS[n])return real(u,o);let s=n.endsWith('.pck')?secret(PARTS[n]):join(PARTS[n]);if(n.endsWith('.wasm'))s=s.pipeThrough(new DecompressionStream('gzip'));return Promise.resolve(new Response(s,{headers:{'Content-Type':n.endsWith('.wasm')?'application/wasm':'application/octet-stream'}}))};
   window.tadaimaScene=()=>{};
