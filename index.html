@@ -27,7 +27,7 @@ body{color-scheme:dark;color:var(--paper);font:500 16px/1.8 "Shippori Mincho B1"
 <script src="index.js"></script>
 <script>
 {
-  const PARTS={"index.wasm": ["engine.0.bin"], "index.pck": ["d0.bin", "d1.bin", "d2.bin", "d3.bin", "d4.bin", "d5.bin", "d6.bin"]},TOTAL=49793895,$=i=>document.getElementById(i),real=window.fetch.bind(window);let got=0;
+  const PARTS={"index.wasm": ["engine.0.bin"], "index.pck": ["d0.bin", "d1.bin", "d2.bin", "d3.bin", "d4.bin", "d5.bin", "d6.bin"]},TOTAL=49794647,$=i=>document.getElementById(i),real=window.fetch.bind(window);let got=0;
   const show=()=>{const p=Math.min(100,Math.round(got/TOTAL*100));$('pc').textContent=p+'%';$('b').style.width=p+'%'};
   // 本体とデータは小分けの圧縮ファイル。順に読んで一本につなぐ
   const join=list=>{let i=0,r=null;return new ReadableStream({async pull(c){for(;;){if(!r){if(i>=list.length){c.close();return}const q=await real(list[i++]);if(!q.ok)throw new Error('読み込みに失敗しました（'+q.status+'）');r=q.body.getReader()}const{done,value}=await r.read();if(done){r=null;continue}got+=value.length;show();c.enqueue(value);return}}})};
@@ -40,7 +40,7 @@ body{color-scheme:dark;color:var(--paper);font:500 16px/1.8 "Shippori Mincho B1"
   window.fetch=(u,o)=>{const n=String(u&&u.url||u).split('?')[0].split('/').pop();if(!PARTS[n])return real(u,o);let s=n.endsWith('.pck')?secret(PARTS[n]):join(PARTS[n]);if(n.endsWith('.wasm'))s=s.pipeThrough(new DecompressionStream('gzip'));return Promise.resolve(new Response(s,{headers:{'Content-Type':n.endsWith('.wasm')?'application/wasm':'application/octet-stream'}}))};
   window.tadaimaScene=()=>{};
   const fail=e=>{console.error(e);$('load').style.opacity=1;$('msg').textContent='この端末では始められませんでした。ブラウザを最新にするか、別のブラウザでお試しください。';};
-  const cfg=Object.assign({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":39719004,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},{canvasResizePolicy:2,focusCanvas:true,ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
+  const cfg=Object.assign({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":39719756,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},{canvasResizePolicy:2,focusCanvas:true,ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
   if(!('DecompressionStream' in window)||typeof WebAssembly!=='object'||!document.createElement('canvas').getContext('webgl2'))fail('unsupported');
   else openKey().catch(()=>{$('gate').hidden=false;$('load').remove();throw 0}).then(()=>new Engine(cfg).startGame({onProgress(){}})).then(()=>{$('pc').textContent='';$('msg').textContent='';$('load').style.opacity=0;setTimeout(()=>$('load').remove(),1300)},e=>{if(e!==0)fail(e)});
   document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
